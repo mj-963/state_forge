@@ -1,5 +1,9 @@
 import 'package:flutter/widgets.dart';
-import 'store.dart';
+// Widgets accept any core Store, so a store written against the pure Dart
+// state_forge_core package works with them too.
+import 'package:state_forge_core/state_forge_core.dart' show Store;
+
+import 'devtools.dart';
 import '_scope.dart';
 
 /// An interface for widgets that can be nested in [ForgeMultiProvider].
@@ -58,6 +62,7 @@ class _StoreProviderState<T extends Store> extends State<StoreProvider<T>> {
   void initState() {
     super.initState();
     _store = widget._create?.call(context) ?? widget._value!;
+    ensureForgeDiagnostics(_store);
     _stateSnapshot = _store.state;
     _store.addListener(_handleStoreChanged);
   }
@@ -68,6 +73,7 @@ class _StoreProviderState<T extends Store> extends State<StoreProvider<T>> {
     if (widget._create == null && widget._value != oldWidget._value) {
       _store.removeListener(_handleStoreChanged);
       _store = widget._value!;
+      ensureForgeDiagnostics(_store);
       _stateSnapshot = _store.state;
       _store.addListener(_handleStoreChanged);
       _revision++;
@@ -164,6 +170,7 @@ class _StoreProxyProviderState<D extends Store, T extends Store>
     if (_store == null) {
       _dependency = dependency;
       _store = widget.create(context, dependency);
+      ensureForgeDiagnostics(_store!);
       _stateSnapshot = _store!.state;
       _store!.addListener(_handleStoreChanged);
       return;
@@ -197,6 +204,7 @@ class _StoreProxyProviderState<D extends Store, T extends Store>
     previousStore.dispose();
 
     _store = nextStore;
+    ensureForgeDiagnostics(nextStore);
     _stateSnapshot = nextStore.state;
     nextStore.addListener(_handleStoreChanged);
     _revision++;

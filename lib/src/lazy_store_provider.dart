@@ -1,5 +1,9 @@
 import 'package:flutter/widgets.dart';
-import 'store.dart';
+// Widgets accept any core Store, so a store written against the pure Dart
+// state_forge_core package works with them too.
+import 'package:state_forge_core/state_forge_core.dart' show Store;
+
+import 'devtools.dart';
 import 'store_provider.dart';
 import '_scope.dart';
 
@@ -44,6 +48,7 @@ class _LazyStoreProviderState<T extends Store>
   T _getOrCreateStore() {
     if (_store == null) {
       _store = widget.create(context);
+      ensureForgeDiagnostics(_store!);
       _stateSnapshot = _store!.state;
       _store!.addListener(_handleStoreChanged);
     }

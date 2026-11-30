@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'store.dart';
+// Widgets accept any core Store, so a store written against the pure Dart
+// state_forge_core package works with them too.
+import 'package:state_forge_core/state_forge_core.dart' show Store;
 import '_scope.dart';
 
 /// Extensions on [BuildContext] for easy access to [Store]s.

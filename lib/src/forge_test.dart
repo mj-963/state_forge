@@ -27,7 +27,7 @@ import 'store.dart';
 /// );
 /// ```
 @isTest
-void forgeTest<T extends Store<S>, S>(
+void forgeTest<T extends core.Store<S>, S>(
   String description, {
   /// A function that returns a fresh instance of the store to test.
   required T Function() build,

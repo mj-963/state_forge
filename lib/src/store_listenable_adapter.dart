@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import 'store.dart';
+// Widgets accept any core Store, so a store written against the pure Dart
+// state_forge_core package works with them too.
+import 'package:state_forge_core/state_forge_core.dart' show Store;
 
 /// Adapts a pure Dart [Store] to Flutter's [Listenable] interface.
 ///

@@ -16,6 +16,7 @@ class ForgeDevTools implements StateForgeDiagnostics {
   @override
   void registerStore(Store store) {
     if (!kDebugMode) return;
+    if (_activeStores.containsKey(store.hashCode.toString())) return;
     _activeStores[store.hashCode.toString()] = store;
     _postEvent('store_created', {
       'id': store.hashCode.toString(),
@@ -97,4 +98,13 @@ class ForgeDevTools implements StateForgeDiagnostics {
   void _postEvent(String kind, Map<String, dynamic> data) {
     dev.postEvent('state_forge.$kind', data);
   }
+}
+
+/// Makes [store] visible to the DevTools extension: installs [ForgeDevTools]
+/// as the diagnostics (if none is set) and registers the store. Providers call
+/// this, so a store written against the pure Dart `state_forge_core` package
+/// shows up just like a Flutter `Store`.
+void ensureForgeDiagnostics(Store store) {
+  StateForge.diagnostics ??= ForgeDevTools.instance;
+  store.ensureRegistered();
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'store.dart';
+// Widgets accept any core Store, so a store written against the pure Dart
+// state_forge_core package works with them too.
+import 'package:state_forge_core/state_forge_core.dart' show Store;
 
 /// Internal scope that exposes a [Store] to the widget tree.
 ///
@@ -89,6 +91,12 @@ class StoreScope<T extends Store> extends InheritedModel<Object> {
           return true;
         }
       }
+      // watch() rebuilds on every store notification, including a state
+      // changed in place (same object) via Store.notifyListeners.
+      if (dependency is _WatchStoreAspect) {
+        if (revision != oldWidget.revision) return true;
+        continue;
+      }
       if (dependency is _StoreAspect) {
         if (dependency.shouldNotify(oldWidget.stateSnapshot, stateSnapshot)) {
           return true;
@@ -139,6 +147,12 @@ class LazyStoreScope<T extends Store> extends InheritedModel<Object> {
         if (!identical(oldWidget.store, store)) {
           return true;
         }
+      }
+      // watch() rebuilds on every store notification, including a state
+      // changed in place (same object) via Store.notifyListeners.
+      if (dependency is _WatchStoreAspect) {
+        if (revision != oldWidget.revision) return true;
+        continue;
       }
       if (dependency is _StoreAspect) {
         if (dependency.shouldNotify(oldWidget.stateSnapshot, stateSnapshot)) {

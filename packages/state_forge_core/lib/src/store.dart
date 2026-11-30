@@ -20,7 +20,7 @@ abstract interface class ForgeDisposable {
 abstract class Store<S> {
   /// Initializes the store with its initial state.
   Store(this._state) {
-    StateForge.diagnostics?.registerStore(this);
+    ensureRegistered();
     StateForge.observer?.handleCreate(this);
   }
 
@@ -29,6 +29,8 @@ abstract class Store<S> {
   bool _emitQueued = false;
   bool _isNotifying = false;
   List<StoreListener>? _listeners = <StoreListener>[];
+  bool _registered = false;
+  StreamController<S>? _stateController;
 
   /// The current immutable state of the store.
   S get state => _state;
@@ -42,6 +44,37 @@ abstract class Store<S> {
   Stream<Object> get effectStream => _effectController.stream;
 
   final List<Object> _resources = [];
+
+  /// The store's states as a broadcast stream: one event per notification,
+  /// carrying the state at that moment (so several [emit]s in one synchronous
+  /// turn arrive as one event with the latest state, exactly as listeners see
+  /// them). It does not replay: read [state] for the current value. Closed when
+  /// the store is disposed.
+  ///
+  /// Use it where a [Stream] is the natural fit: `StreamBuilder`, a pure Dart
+  /// consumer, a server, or another state library's stream adapter.
+  ///
+  /// Events are delivered asynchronously. For a state changed in place (see
+  /// [notifyListeners]) every event carries the same object, so a subscriber
+  /// sees its contents as they are when the event arrives.
+  Stream<S> get stream {
+    if (_disposed) return const Stream.empty();
+    return (_stateController ??= StreamController<S>.broadcast()).stream;
+  }
+
+  /// Registers this store with [StateForge.diagnostics] if it hasn't been yet.
+  ///
+  /// Stores register themselves when created; one created before diagnostics
+  /// were installed (for example before `StateForge.init()`) registers here on
+  /// its next change instead. Called by framework integrations; apps don't
+  /// need it.
+  void ensureRegistered() {
+    if (_registered || _disposed) return;
+    final diagnostics = StateForge.diagnostics;
+    if (diagnostics == null) return;
+    _registered = true;
+    diagnostics.registerStore(this);
+  }
 
   /// Registers a callback to run when this store notifies listeners.
   void addListener(StoreListener listener) {
@@ -68,23 +101,9 @@ abstract class Store<S> {
 
     final oldState = _state;
 
-    if (StateForge.debugMode) {
-      _debugLog('[StateForge] $runtimeType: $oldState -> $newState');
-    }
-    StateForge.diagnostics?.recordTransition(this, oldState, newState);
-    StateForge.observer?.handleEmit(this, oldState, newState);
-
+    _record('', oldState, newState);
     _state = newState;
-
-    if (!_emitQueued) {
-      _emitQueued = true;
-      scheduleMicrotask(() {
-        if (!_disposed) {
-          notifyListeners();
-        }
-        _emitQueued = false;
-      });
-    }
+    _queueNotify();
   }
 
   /// Updates the state and notifies listeners immediately.
@@ -94,14 +113,9 @@ abstract class Store<S> {
 
     final oldState = _state;
 
-    if (StateForge.debugMode) {
-      _debugLog('[StateForge] $runtimeType (Sync): $oldState -> $newState');
-    }
-    StateForge.diagnostics?.recordTransition(this, oldState, newState);
-    StateForge.observer?.handleEmit(this, oldState, newState);
-
+    _record(' (Sync)', oldState, newState);
     _state = newState;
-    notifyListeners();
+    _notify();
   }
 
   /// Emits a one-time side effect.
@@ -158,11 +172,51 @@ abstract class Store<S> {
     }
   }
 
-  /// Notifies all listeners immediately.
+  /// Signals that [state] changed **in place**: the same object, mutated.
+  ///
+  /// [emit] ignores a state equal to the current one, so a store whose state
+  /// is a mutable object (a growing document, a list edited in place) calls
+  /// this after changing it instead. It is a full state change: the
+  /// observer, diagnostics and `forgeTest` record it (with the old and new
+  /// state being the same object), every listener and [stream] subscriber is
+  /// notified at once, and `context.watch` rebuilds. Selectors rebuild only if
+  /// the value they select compares unequal, so select a value that changes
+  /// (a length, a revision) rather than the mutated object itself.
+  ///
+  /// Prefer [emit] with a new immutable state where you can; reach for this
+  /// when copying the state on every change would be too costly.
   @protected
   void notifyListeners() {
+    if (_disposed) return;
+    _record(' (in place)', _state, _state);
+    _notify();
+  }
+
+  void _record(String how, S oldState, S newState) {
+    if (StateForge.debugMode) {
+      _debugLog('[StateForge] $runtimeType$how: $oldState -> $newState');
+    }
+    ensureRegistered();
+    StateForge.diagnostics?.recordTransition(this, oldState, newState);
+    StateForge.observer?.handleEmit(this, oldState, newState);
+  }
+
+  void _queueNotify() {
+    if (_emitQueued) return;
+    _emitQueued = true;
+    scheduleMicrotask(() {
+      _emitQueued = false;
+      if (!_disposed) _notify();
+    });
+  }
+
+  /// Calls every listener and pushes the current state to [stream].
+  void _notify() {
     final listeners = _listeners;
-    if (_disposed || listeners == null || listeners.isEmpty) return;
+    if (_disposed) return;
+    final controller = _stateController;
+    if (controller != null && controller.hasListener) controller.add(_state);
+    if (listeners == null || listeners.isEmpty) return;
 
     final snapshot = List<StoreListener>.of(listeners);
     _isNotifying = true;
@@ -186,6 +240,7 @@ abstract class Store<S> {
     StateForge.diagnostics?.unregisterStore(this);
     StateForge.observer?.handleDispose(this);
     _effectController.close();
+    _stateController?.close();
 
     for (final resource in _resources) {
       _disposeResource(resource);
