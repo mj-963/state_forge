@@ -12,8 +12,8 @@ encrypted storage, files, or cloud sync.
 
 ```yaml
 dependencies:
-  state_forge: ^0.1.8
-  state_forge_shared_preferences: ^0.1.1
+  state_forge: ^0.3.0
+  state_forge_shared_preferences: ^0.2.0
 ```
 
 ## Configure

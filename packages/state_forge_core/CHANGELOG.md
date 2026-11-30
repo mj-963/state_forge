@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.0 - 2026-11-30
+
+### Added
+
+- `Store.stream`: the store's states as a broadcast `Stream<S>`, one event per
+  notification, closed on dispose. For `StreamBuilder`, pure Dart consumers and
+  adapters to other state libraries.
+- `Store.notifyListeners()` is now a documented way to signal a state changed
+  in place (the same object, mutated). It is recorded like any other change:
+  `ForgeObserver.onEmit`, diagnostics and `forgeTest` see it, with the old and
+  new state being the same object.
+- `Store.ensureRegistered()`: a store created before diagnostics were installed
+  (for example before `StateForge.init()`) now registers on its next change
+  instead of never appearing in DevTools.
+
+### Breaking
+
+- `Store` gained the public members `stream` and `ensureRegistered()`; a
+  subclass that already declares a member with either name must rename it.
+- `notifyListeners()` now reports to `ForgeObserver.onEmit` and diagnostics.
+  Code that called it to re-notify without a state change will see an extra
+  recorded transition (old and new state identical).
+
 ## 0.1.5 - 2026-08-05
 
 ### Fixed

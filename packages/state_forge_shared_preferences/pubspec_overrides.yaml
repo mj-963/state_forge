@@ -1,0 +1,7 @@
+# Resolve the sibling packages from source so local changes are exercised by
+# tests instead of the last published versions.
+dependency_overrides:
+  state_forge:
+    path: ../..
+  state_forge_core:
+    path: ../state_forge_core

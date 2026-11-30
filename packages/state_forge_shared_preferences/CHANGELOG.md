@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 - 2026-11-30
+
+### Fixed
+
+- Depended on `state_forge` ^0.1.2, so it could not be added to an app on
+  `state_forge` 0.2 or later. It now depends only on `state_forge_core`
+  (^0.2.0), where `ForgeStorageAdapter` lives, so it works with any
+  `state_forge` built on that core and with pure Dart `state_forge_core` apps.
+
 ## 0.1.1 - 2026-06-07
 
 ### Fixed

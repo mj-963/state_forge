@@ -2,7 +2,7 @@
 
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/mj-963/state_forge)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Pub Version](https://img.shields.io/badge/pub-v0.2.1-blue.svg)](https://pub.dev/packages/state_forge)
+[![Pub Version](https://img.shields.io/badge/pub-v0.3.0-blue.svg)](https://pub.dev/packages/state_forge)
 [![Selectors](https://img.shields.io/badge/context.select-tested-brightgreen.svg)](https://github.com/mj-963/state_forge/tree/main/test)
 
 **Feature-scoped stores for Flutter. They compose, they own their subscriptions,
@@ -168,7 +168,7 @@ final listenable = counterStore.asListenable();
 **1. Add to pubspec.yaml**
 ```yaml
 dependencies:
-  state_forge: ^0.2.1
+  state_forge: ^0.3.0
 ```
 
 **2. Define your Store**

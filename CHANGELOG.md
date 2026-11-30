@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.3.0 - 2026-11-30
+
+### Added
+
+- Every widget and provider (`StoreProvider`, `LazyStoreProvider`,
+  `StoreProxyProvider`, `ForgeBuilder`, `ForgeSelector`, `ForgeListener`,
+  `ForgeConsumer`, `StoreWidget`, `context.watch/read/select`, `asListenable`,
+  `forgeTest`) now accepts any `state_forge_core` `Store`, not only this
+  package's `Store` subclass. Business logic can live in a pure Dart package
+  and still be used with these widgets. Providers register such stores with
+  DevTools.
+
+### Changed
+
+- Requires `state_forge_core` 0.2.0, which adds `Store.stream`, records
+  in-place changes signalled with `notifyListeners()`, and registers stores
+  created before `StateForge.init()` with DevTools on their next change.
+
+### Fixed
+
+- `context.watch` now rebuilds on every store notification, as documented.
+  It compared state snapshots, so a state changed in place and signalled with
+  `notifyListeners()` rebuilt `ForgeBuilder` and `asListenable` users but not
+  `watch` users.
+
 ## 0.2.1 - 2026-08-05
 
 ### Fixed

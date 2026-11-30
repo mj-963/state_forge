@@ -11,7 +11,6 @@ pubspec_overrides.yaml
 2026-*.txt
 STATEFORGE.md
 benchmark_suite/
-packages/
 state_forge_devtools/
 devtools_extension/
 P_.MD

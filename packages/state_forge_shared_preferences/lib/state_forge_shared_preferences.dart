@@ -7,7 +7,7 @@ library;
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:state_forge/state_forge.dart';
+import 'package:state_forge_core/state_forge_core.dart';
 
 /// A lightweight [ForgeStorageAdapter] backed by SharedPreferencesAsync.
 ///
